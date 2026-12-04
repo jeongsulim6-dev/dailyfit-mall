@@ -108,18 +108,73 @@
 <body>
 <div id="app"></div>
 
+<script type="application/json" id="size-catalog">
+{
+  "storageKeyPrefix": "dailyfit:size-review:v1:",
+  "defaultColumns": ["허리", "허벅지", "밑위", "총장"],
+  "products": [
+    {
+      "id": "denim",
+      "name": "와이드 데님 팬츠",
+      "sizes": [{"size": "S", "stock": "있음"}, {"size": "M", "stock": "있음"}, {"size": "L", "stock": "품절 임박"}],
+      "measure": {
+        "cols": ["허리", "허벅지", "밑위", "총장"],
+        "rows": {"S": [72, 31, 28, 100], "M": [76, 32.5, 29, 101], "L": [80, 34, 30, 102]}
+      }
+    },
+    {
+      "id": "tee",
+      "name": "베이직 반팔 티셔츠",
+      "sizes": [{"size": "S", "stock": "있음"}, {"size": "M", "stock": "있음"}, {"size": "L", "stock": "있음"}],
+      "measure": {
+        "cols": ["어깨", "가슴", "총장"],
+        "rows": {"S": [44, 50, 66], "M": [46, 53, 68], "L": [48, 56, 70]}
+      }
+    },
+    {
+      "id": "shirt",
+      "name": "오버핏 린넨 셔츠",
+      "sizes": [{"size": "M", "stock": "있음"}, {"size": "L", "stock": "있음"}],
+      "measure": null
+    },
+    {
+      "id": "cardigan",
+      "name": "울 블렌드 니트 가디건",
+      "sizes": [{"size": "FREE", "stock": "있음"}],
+      "measure": {
+        "cols": ["어깨", "가슴", "총장"],
+        "rows": {"FREE": [50, 58, 64]}
+      }
+    },
+    {
+      "id": "skirt",
+      "name": "코튼 롱 스커트",
+      "sizes": [{"size": "S", "stock": "있음"}, {"size": "M", "stock": "품절"}],
+      "measure": null
+    },
+    {
+      "id": "bag",
+      "name": "캔버스 숄더백",
+      "sizes": [{"size": "ONE SIZE", "stock": "있음"}],
+      "measure": null
+    }
+  ]
+}
+</script>
+
 <script>
 // ===================================================
 // 1. 상품 데이터 (실습용 가상 데이터)
 //    measure: 실측 사이즈(cm) / model: 모델 착용 정보
 //    sizeReview: 사이즈 후기 요약 / exchangeFree: 사이즈 교환 무료 여부
 // ===================================================
+const sizeCatalog = JSON.parse(document.getElementById("size-catalog").textContent);
+const productsById = new Map(sizeCatalog.products.map((product) => [product.id, product]));
+
 const PRODUCTS = [
   {
-    id: "denim", category: "하의", brand: "데일리핏 스탠다드", name: "와이드 데님 팬츠",
+    id: "denim", category: "하의", brand: "데일리핏 스탠다드",
     price: 49900, discount: 20, rating: 4.6, reviews: 128, shape: "pants", color: "#4A6A9A",
-    sizes: [{ size: "S", stock: "있음" }, { size: "M", stock: "있음" }, { size: "L", stock: "품절 임박" }],
-    measure: { cols: ["허리", "허벅지", "밑위", "총장"], rows: { S: [72, 31, 28, 100], M: [76, 32.5, 29, 101], L: [80, 34, 30, 102] } },
     model: { height: 168, weight: 54, size: "M" },
     sizeReview: { count: 128, small: 62, fit: 31, large: 7,
       similar: [
@@ -130,46 +185,40 @@ const PRODUCTS = [
     exchangeFree: true
   },
   {
-    id: "tee", category: "상의", brand: "데일리핏 스탠다드", name: "베이직 반팔 티셔츠",
+    id: "tee", category: "상의", brand: "데일리핏 스탠다드",
     price: 19900, discount: 10, rating: 4.7, reviews: 312, shape: "tee", color: "#F4F1EA",
-    sizes: [{ size: "S", stock: "있음" }, { size: "M", stock: "있음" }, { size: "L", stock: "있음" }],
-    measure: { cols: ["어깨", "가슴", "총장"], rows: { S: [44, 50, 66], M: [46, 53, 68], L: [48, 56, 70] } },
     model: null,
     sizeReview: { count: 96, small: 12, fit: 80, large: 8, similar: [] },
     exchangeFree: true
   },
   {
-    id: "shirt", category: "상의", brand: "데일리핏", name: "오버핏 린넨 셔츠",
+    id: "shirt", category: "상의", brand: "데일리핏",
     price: 39900, discount: 15, rating: 4.5, reviews: 64, shape: "shirt", color: "#D9E2EC",
-    sizes: [{ size: "M", stock: "있음" }, { size: "L", stock: "있음" }],
-    measure: null, model: { height: 172, weight: 56, size: "M" },
+    model: { height: 172, weight: 56, size: "M" },
     sizeReview: { count: 14, small: 20, fit: 70, large: 10, similar: [] },
     exchangeFree: true
   },
   {
-    id: "cardigan", category: "아우터", brand: "데일리핏", name: "울 블렌드 니트 가디건",
+    id: "cardigan", category: "아우터", brand: "데일리핏",
     price: 59900, discount: 25, rating: 4.8, reviews: 87, shape: "cardigan", color: "#B9A48A",
-    sizes: [{ size: "FREE", stock: "있음" }],
-    measure: { cols: ["어깨", "가슴", "총장"], rows: { FREE: [50, 58, 64] } }, model: { height: 166, weight: 50, size: "FREE" },
+    model: { height: 166, weight: 50, size: "FREE" },
     sizeReview: { count: 87, small: 5, fit: 85, large: 10, similar: [] },
     exchangeFree: false
   },
   {
-    id: "skirt", category: "하의", brand: "데일리핏", name: "코튼 롱 스커트",
+    id: "skirt", category: "하의", brand: "데일리핏",
     price: 34900, discount: 0, rating: 4.4, reviews: 41, shape: "skirt", color: "#2F3A2F",
-    sizes: [{ size: "S", stock: "있음" }, { size: "M", stock: "품절" }],
-    measure: null, model: null,
+    model: null,
     sizeReview: { count: 41, small: 30, fit: 60, large: 10, similar: [] },
     exchangeFree: true
   },
   {
-    id: "bag", category: "가방", brand: "데일리핏 데일리", name: "캔버스 숄더백",
+    id: "bag", category: "가방", brand: "데일리핏 데일리",
     price: 29900, discount: 30, rating: 4.6, reviews: 205, shape: "bag", color: "#E3D7C1",
-    sizes: [{ size: "ONE SIZE", stock: "있음" }],
-    measure: null, model: null, sizeReview: null,
+    model: null, sizeReview: null,
     exchangeFree: false
   }
-];
+].map((product) => ({ ...product, ...productsById.get(product.id) }));
 
 // ===================================================
 // 2. 화면 상태
@@ -257,10 +306,25 @@ function HomePage() {
 // ===================================================
 // 5. 화면: 상품 상세
 // ===================================================
-function sizeComparison(p, selectedSize) {
-  if (!p.measure) return "";
+function approvedRows(product, stored) {
+  try {
+    const record = JSON.parse(stored);
+    return record?.approvedRows ?? product.measure?.rows;
+  } catch {
+    return product.measure?.rows;
+  }
+}
 
-  const { cols, rows } = p.measure;
+function sizeComparison(p, selectedSize) {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(sizeCatalog.storageKeyPrefix + p.id);
+  } catch {
+    // 기본 실측값은 브라우저 저장소 없이도 표시한다.
+  }
+  const rows = approvedRows(p, stored);
+  if (!rows) return "";
+  const cols = p.measure?.cols ?? sizeCatalog.defaultColumns;
   const measuredSizes = p.sizes.filter(({ size }) => rows[size]?.some(Number.isFinite));
   if (!measuredSizes.length) return "";
 
@@ -301,7 +365,7 @@ function DetailPage() {
       <p class="rv">★ ${p.rating} · 리뷰 ${p.reviews}</p>
     </div>
     <div class="tabs"><span class="tab on">상품정보</span><span class="tab">리뷰 ${p.reviews}</span><span class="tab">문의</span></div>
-    ${sizeComparison(p)}
+    <div id="detail-measurements">${sizeComparison(p)}</div>
     ${detailImages}
     <p class="notice">배송: 결제 후 1~3일 이내 출고 · 교환/반품: 수령 후 7일 이내 신청 가능</p>
     <div class="bottom-bar">
@@ -328,7 +392,7 @@ function OptionSheet(p) {
     <div class="sheet" role="dialog" aria-label="옵션 선택">
       <div class="handle"></div>
       <div class="sheet-head"><b>옵션 선택</b></div>
-      ${sizeComparison(p, state.selectedSize)}
+      <div id="sheet-measurements">${sizeComparison(p, state.selectedSize)}</div>
       <p class="label">사이즈</p>
       ${p.sizes.map((s) => `
         <button class="radio ${state.selectedSize === s.size ? "on" : ""}" aria-pressed="${state.selectedSize === s.size}" ${s.stock === "품절" ? "disabled" : ""} onclick="pickSize('${s.size}')">
@@ -395,6 +459,26 @@ function render() {
   const sheet = app.querySelector(".sheet");
   if (sheet && sheetScroll !== undefined) sheet.scrollTop = sheetScroll;
 }
+
+function refreshMeasurements(product) {
+  document.getElementById("detail-measurements").innerHTML = sizeComparison(product);
+  const sheet = document.getElementById("sheet-measurements");
+  if (sheet) sheet.innerHTML = sizeComparison(product, state.selectedSize);
+}
+
+window.addEventListener("storage", (event) => {
+  if (state.page !== "detail" || event.storageArea !== localStorage) return;
+  const product = findProduct(state.productId);
+  if (event.key === null || (
+    event.key === sizeCatalog.storageKeyPrefix + product.id &&
+    JSON.stringify(approvedRows(product, event.oldValue)) !== JSON.stringify(approvedRows(product, event.newValue))
+  )) {
+    refreshMeasurements(product);
+  }
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && state.page === "detail") refreshMeasurements(findProduct(state.productId));
+});
 render();
 </script>
 </body>
