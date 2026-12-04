@@ -52,6 +52,9 @@
   .size-table { margin: 24px 16px; }
   .size-table caption { caption-side: top; text-align: left; font-size: 15px; font-weight: 700; padding-bottom: 8px; }
   .size-guide { margin-top: 8px; font-size: 13px; line-height: 1.5; color: #666; }
+  .model-fit { margin: 16px; padding: 12px; border-radius: 6px; background: #F7F5F2; }
+  .model-fit h2 { font-size: 15px; }
+  .model-fit p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: #555; }
   .size-table .selected > * { background: #F3EFE8; font-weight: 700; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
   th, td { border: 1px solid #E5E5E5; padding: 9px 4px; }
@@ -354,6 +357,7 @@ function sizeComparison(p, selectedSize) {
 
 function DetailPage() {
   const p = findProduct(state.productId);
+  const model = p.model;
   const detailImages = Array.from({ length: 12 }, (_, i) => `<div class="detail-img">상세 이미지 ${i + 1}/12</div>`).join("");
   return `${topBar(true)}
     <div class="hero">${productImage(p, 220)}<span class="counter">1/5</span></div>
@@ -366,6 +370,11 @@ function DetailPage() {
     </div>
     <div class="tabs"><span class="tab on">상품정보</span><span class="tab">리뷰 ${p.reviews}</span><span class="tab">문의</span></div>
     <div id="detail-measurements">${sizeComparison(p)}</div>
+    ${model ? `
+      <section class="model-fit" aria-labelledby="model-fit-title">
+        <h2 id="model-fit-title">모델 착용 정보</h2>
+        <p>키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}</p>
+      </section>` : ""}
     ${detailImages}
     <p class="notice">배송: 결제 후 1~3일 이내 출고 · 교환/반품: 수령 후 7일 이내 신청 가능</p>
     <div class="bottom-bar">
