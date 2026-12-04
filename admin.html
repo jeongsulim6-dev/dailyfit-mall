@@ -54,6 +54,9 @@
   .status[data-state="수정 요청"] { background: #fce8ea; color: #9a2837; }
   .editor-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .editor-head h2 { font-size: 1.35rem; letter-spacing: -.035em; }
+  .model-fit { margin-bottom: 18px; padding: 10px 12px; border-radius: 8px; background: #f7f6fa; }
+  .model-fit h3 { margin: 0; font-size: .875rem; }
+  .model-fit p { margin-top: 4px; font-size: .875rem; color: var(--muted); }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; min-width: 350px; border-collapse: collapse; table-layout: fixed; text-align: left; }
   caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
@@ -112,6 +115,10 @@
         </div>
         <output id="status" class="status" aria-label="검수 상태"></output>
       </div>
+      <section id="model-fit" class="model-fit" aria-labelledby="model-fit-title" hidden>
+        <h3 id="model-fit-title">모델 착용 정보</h3>
+        <p id="model-fit-values"></p>
+      </section>
       <form id="editor" novalidate>
         <div class="table-wrap" role="region" aria-label="사이즈별 실측값 입력" tabindex="0">
           <table>
@@ -199,6 +206,7 @@ function renderProducts() {
 
 function render() {
   const record = recordFor(product);
+  const model = product.model;
   const columns = product.measure?.cols ?? catalog.defaultColumns;
   const rows = record.draft ?? record.approvedRows ?? {};
   const canEdit = role === "author" && record.status !== status.pending;
@@ -209,6 +217,10 @@ function render() {
   renderProducts();
   byId("product-id").textContent = product.id;
   byId("product-name").textContent = product.name;
+  byId("model-fit").hidden = !model;
+  byId("model-fit-values").textContent = model
+    ? `키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}`
+    : "";
   byId("status").value = record.status;
   byId("status").dataset.state = record.status;
   byId("columns").innerHTML = `<th scope="col">사이즈</th>${columns.map((label) => `<th scope="col">${label}</th>`).join("")}`;
