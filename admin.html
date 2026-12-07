@@ -18,7 +18,7 @@
   [hidden] { display: none !important; }
   body { margin: 0; }
   h1, h2, p { margin: 0; }
-  button, input, textarea { font: inherit; }
+  button, input, select, textarea { font: inherit; }
   button, .shop-link {
     border: 1px solid var(--border); border-radius: 8px; padding: 8px 13px;
     background: #fff; color: inherit; cursor: pointer; text-decoration: none; font-weight: 650;
@@ -55,24 +55,32 @@
   .editor-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .editor-head h2 { font-size: 1.35rem; letter-spacing: -.035em; }
   .model-fit { margin-bottom: 18px; padding: 10px 12px; border-radius: 8px; background: #f7f6fa; }
+  .model-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   .model-fit h3 { margin: 0; font-size: .875rem; }
-  .model-fit p { margin-top: 4px; font-size: .875rem; color: var(--muted); }
+  .model-fit p { margin-top: 4px; font-size: .875rem; }
+  .model-help { color: var(--muted); }
+  .model-fields {
+    min-width: 0; margin: 10px 0 0; padding: 0; border: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); gap: 8px;
+  }
+  .model-fields > div { display: grid; gap: 4px; font-size: .875rem; }
   .table-wrap { overflow-x: auto; }
   table { width: 100%; min-width: 350px; border-collapse: collapse; table-layout: fixed; text-align: left; }
   caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
   th, td { padding: 10px 7px; border-bottom: 1px solid var(--border); }
   thead th { background: #f7f6fa; color: var(--muted); font-size: .85rem; }
   tbody th { font-size: .875rem; }
-  .measurement, textarea {
+  .measurement, .model-fields input, .model-fields select, textarea {
     width: 100%; border-radius: 7px; border: 1px solid #cfcbd8; background: #fff; padding: 8px; color: inherit;
   }
-  .measurement[readonly] { background: #f7f6fa; border-color: transparent; }
-  .measurement[aria-invalid="true"] { border-color: #b1283b; }
+  .measurement[readonly], .model-fields :disabled { background: #f7f6fa; color: inherit; opacity: 1; }
+  .measurement[readonly] { border-color: transparent; }
+  [aria-invalid="true"] { border-color: #b1283b; }
   .reason { display: grid; gap: 5px; margin-top: 18px; }
   .reason label, #rejection-label { font-weight: 700; font-size: .875rem; }
   textarea { resize: vertical; }
   .rejection { border-left: 3px solid #c95866; background: #fff4f5; padding: 10px 12px; margin-top: 16px; }
-  #rejection-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #rejection-text, #model-rejection-text { white-space: pre-wrap; overflow-wrap: anywhere; }
   .error { color: #9a2837; margin-top: 8px; font-size: .875rem; }
   .form-actions { margin-top: 20px; justify-content: flex-end; }
   @media (max-width: 720px) {
@@ -115,9 +123,43 @@
         </div>
         <output id="status" class="status" aria-label="검수 상태"></output>
       </div>
-      <section id="model-fit" class="model-fit" aria-labelledby="model-fit-title" hidden>
-        <h3 id="model-fit-title">모델 착용 정보</h3>
-        <p id="model-fit-values"></p>
+      <section id="model-fit" class="model-fit" aria-labelledby="model-fit-title">
+        <div class="model-head">
+          <h3 id="model-fit-title">모델 착용 정보</h3>
+          <output id="model-status" class="status" aria-label="모델 검수 상태"></output>
+        </div>
+        <p id="model-fit-values" hidden></p>
+        <form id="model-editor" novalidate aria-labelledby="model-fit-title">
+          <p id="model-help" class="model-help">선택 입력 항목입니다. 등록하려면 세 항목을 모두 입력해주세요.</p>
+          <fieldset id="model-fields" class="model-fields" aria-describedby="model-help">
+            <div>
+              <label for="model-height">키 (cm)</label>
+              <input id="model-height" type="number" step="any" inputmode="decimal" autocomplete="off">
+            </div>
+            <div>
+              <label for="model-weight">몸무게 (kg)</label>
+              <input id="model-weight" type="number" step="any" inputmode="decimal" autocomplete="off">
+            </div>
+            <div>
+              <label for="model-size">착용 사이즈</label>
+              <select id="model-size"></select>
+            </div>
+          </fieldset>
+          <p id="model-error" class="error" role="alert" hidden>키와 몸무게는 0보다 큰 숫자로 입력해주세요.</p>
+          <div id="model-rejection" class="rejection" hidden>
+            <p><strong>반려 사유</strong></p>
+            <p id="model-rejection-text"></p>
+          </div>
+          <div id="model-review-reason" class="reason" hidden>
+            <label for="model-reason">모델 반려 사유</label>
+            <textarea id="model-reason" rows="2"></textarea>
+          </div>
+          <div class="form-actions" id="model-actions">
+            <button id="model-request" type="submit" class="primary" disabled>모델 검수 요청</button>
+            <button id="model-reject" type="button" disabled hidden>모델 반려</button>
+            <button id="model-approve" type="button" class="primary" hidden>모델 승인</button>
+          </div>
+        </form>
       </section>
       <form id="editor" novalidate>
         <div class="table-wrap" role="region" aria-label="사이즈별 실측값 입력" tabindex="0">
@@ -160,20 +202,37 @@ const request = byId("request");
 const reject = byId("reject");
 const approve = byId("approve");
 const reason = byId("reason");
+const modelFields = byId("model-fields");
+const modelHeight = byId("model-height");
+const modelWeight = byId("model-weight");
+const modelSize = byId("model-size");
+const modelRequest = byId("model-request");
+const modelApprove = byId("model-approve");
+const modelReject = byId("model-reject");
+const modelReason = byId("model-reason");
 let catalog;
 let product;
 let role = "author";
 
-function recordFor(item) {
+function storedRecord(item, keyPrefix) {
   try {
-    const stored = JSON.parse(localStorage.getItem(catalog.storageKeyPrefix + item.id));
-    if (stored) return stored;
+    return JSON.parse(localStorage.getItem(keyPrefix + item.id));
   } catch {
-    // 저장소를 읽을 수 없으면 기본 데이터로 표시한다.
+    return null;
   }
-  return {
+}
+
+function recordFor(item) {
+  return storedRecord(item, catalog.storageKeyPrefix) ?? {
     status: item.measure ? status.approved : status.empty,
     approvedRows: item.measure?.rows ?? null
+  };
+}
+
+function modelRecordFor(item) {
+  return storedRecord(item, catalog.modelStorageKeyPrefix) ?? {
+    status: item.model ? status.approved : status.empty,
+    approvedModel: item.model
   };
 }
 
@@ -182,13 +241,14 @@ function showError(message) {
   byId("page-error").hidden = !message;
 }
 
-function saveRecord(record) {
+function saveRecord(record, keyPrefix = catalog.storageKeyPrefix) {
   try {
-    localStorage.setItem(catalog.storageKeyPrefix + product.id, JSON.stringify(record));
+    localStorage.setItem(keyPrefix + product.id, JSON.stringify(record));
     showError("");
     return true;
   } catch {
-    showError("실측 정보를 저장할 수 없습니다. 브라우저 저장소 설정을 확인해주세요.");
+    const label = keyPrefix === catalog.modelStorageKeyPrefix ? "모델 착용 정보" : "실측 정보";
+    showError(`${label}를 저장할 수 없습니다. 브라우저 저장소 설정을 확인해주세요.`);
     return false;
   }
 }
@@ -205,22 +265,22 @@ function renderProducts() {
 }
 
 function render() {
+  byId("author").setAttribute("aria-pressed", role === "author");
+  byId("reviewer").setAttribute("aria-pressed", role === "reviewer");
+  byId("product-id").textContent = product.id;
+  byId("product-name").textContent = product.name;
+  renderModelFit();
+  renderMeasurements();
+}
+
+function renderMeasurements() {
   const record = recordFor(product);
-  const model = product.model;
   const columns = product.measure?.cols ?? catalog.defaultColumns;
   const rows = record.draft ?? record.approvedRows ?? {};
   const canEdit = role === "author" && record.status !== status.pending;
   const canReview = role === "reviewer" && record.status === status.pending;
 
-  byId("author").setAttribute("aria-pressed", role === "author");
-  byId("reviewer").setAttribute("aria-pressed", role === "reviewer");
   renderProducts();
-  byId("product-id").textContent = product.id;
-  byId("product-name").textContent = product.name;
-  byId("model-fit").hidden = !model;
-  byId("model-fit-values").textContent = model
-    ? `키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}`
-    : "";
   byId("status").value = record.status;
   byId("status").dataset.state = record.status;
   byId("columns").innerHTML = `<th scope="col">사이즈</th>${columns.map((label) => `<th scope="col">${label}</th>`).join("")}`;
@@ -272,6 +332,99 @@ function readMeasurements() {
   ]));
 }
 
+function renderModelFit() {
+  const record = modelRecordFor(product);
+  const pending = record.status === status.pending;
+  const canReview = role === "reviewer" && pending;
+  const approved = record.approvedModel;
+  const model = (role === "author" || pending) ? record.draft ?? approved : approved;
+  const summary = byId("model-fit-values");
+  summary.hidden = !approved;
+  summary.textContent = approved
+    ? `고객 화면 표시 중 · 키 ${approved.height} cm · 몸무게 ${approved.weight} kg · 착용 사이즈 ${approved.size}`
+    : "";
+  byId("model-status").value = record.status;
+  byId("model-status").dataset.state = record.status;
+  modelFields.disabled = role !== "author" || pending;
+  byId("model-help").hidden = modelFields.disabled;
+  modelHeight.value = model?.height ?? "";
+  modelWeight.value = model?.weight ?? "";
+  modelSize.replaceChildren(
+    new Option("선택해주세요", ""),
+    ...product.sizes.map(({ size }) => new Option(size, size))
+  );
+  modelSize.value = model?.size ?? "";
+  byId("model-rejection").hidden = !record.reason;
+  byId("model-rejection-text").textContent = record.reason ?? "";
+  byId("model-review-reason").hidden = !canReview;
+  modelReason.value = "";
+  modelRequest.hidden = role !== "author";
+  modelApprove.hidden = modelReject.hidden = !canReview;
+  modelReject.disabled = true;
+  byId("model-actions").hidden = role !== "author" && !canReview;
+  validateModelFields();
+}
+
+function modelDraft() {
+  return { height: modelHeight.value, weight: modelWeight.value, size: modelSize.value };
+}
+
+function positiveNumber(value) {
+  return Number.isFinite(value) && value > 0;
+}
+
+function validModel(model) {
+  return model && positiveNumber(model.height) && positiveNumber(model.weight) &&
+    product.sizes.some(({ size }) => size === model.size);
+}
+
+function validateModelFields() {
+  let hasError = false;
+  for (const input of [modelHeight, modelWeight]) {
+    const invalid = input.validity.badInput || (input.value !== "" && !positiveNumber(input.valueAsNumber));
+    input.setAttribute("aria-invalid", invalid);
+    if (invalid) input.setAttribute("aria-describedby", "model-error");
+    else input.removeAttribute("aria-describedby");
+    hasError ||= invalid;
+  }
+  byId("model-error").hidden = !hasError;
+  const model = { height: modelHeight.valueAsNumber, weight: modelWeight.valueAsNumber, size: modelSize.value };
+  modelRequest.disabled = modelFields.disabled || hasError || !validModel(model);
+  return modelRequest.disabled ? null : model;
+}
+
+modelFields.addEventListener("input", () => {
+  const record = modelRecordFor(product);
+  if (role === "author" && record.status !== status.pending) {
+    saveRecord({ ...record, draft: modelDraft() }, catalog.modelStorageKeyPrefix);
+  }
+  validateModelFields();
+});
+
+byId("model-editor").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const record = modelRecordFor(product);
+  const draft = validateModelFields();
+  if (role !== "author" || record.status === status.pending || !draft) return;
+  const next = { status: status.pending, draft, approvedModel: record.approvedModel };
+  if (saveRecord(next, catalog.modelStorageKeyPrefix)) renderModelFit();
+});
+
+function reviewModel(accepted) {
+  const record = modelRecordFor(product);
+  const rejectionReason = modelReason.value.trim();
+  if (role !== "reviewer" || record.status !== status.pending) return;
+  if (accepted ? !validModel(record.draft) : !rejectionReason) return;
+  const next = accepted
+    ? { status: status.approved, approvedModel: record.draft }
+    : { ...record, status: status.rejected, reason: rejectionReason };
+  if (saveRecord(next, catalog.modelStorageKeyPrefix)) renderModelFit();
+}
+
+modelApprove.addEventListener("click", () => reviewModel(true));
+modelReject.addEventListener("click", () => reviewModel(false));
+modelReason.addEventListener("input", () => { modelReject.disabled = !modelReason.value.trim(); });
+
 function changeRole(nextRole) {
   role = nextRole;
   if (product) render();
@@ -302,7 +455,7 @@ byId("editor").addEventListener("submit", (event) => {
     Object.entries(readMeasurements()).map(([size, values]) => [size, values.map(Number)])
   );
   const { approvedRows } = recordFor(product);
-  if (saveRecord({ status: status.pending, draft: pendingRows, approvedRows })) render();
+  if (saveRecord({ status: status.pending, draft: pendingRows, approvedRows })) renderMeasurements();
 });
 
 function review(accepted) {
@@ -312,7 +465,7 @@ function review(accepted) {
   const nextRecord = accepted
     ? { status: status.approved, approvedRows: record.draft }
     : { ...record, status: status.rejected, reason: rejectionReason };
-  if (saveRecord(nextRecord)) render();
+  if (saveRecord(nextRecord)) renderMeasurements();
 }
 
 approve.addEventListener("click", () => review(true));
@@ -321,7 +474,10 @@ reason.addEventListener("input", () => { reject.disabled = !reason.value.trim();
 
 byId("reset").addEventListener("click", () => {
   try {
-    for (const item of catalog.products) localStorage.removeItem(catalog.storageKeyPrefix + item.id);
+    for (const item of catalog.products) {
+      localStorage.removeItem(catalog.storageKeyPrefix + item.id);
+      localStorage.removeItem(catalog.modelStorageKeyPrefix + item.id);
+    }
     showError("");
     render();
   } catch {
@@ -331,7 +487,9 @@ byId("reset").addEventListener("click", () => {
 
 window.addEventListener("storage", (event) => {
   if (!product || event.storageArea !== localStorage) return;
-  if (event.key === null || event.key === catalog.storageKeyPrefix + product.id) render();
+  if (event.key === null) render();
+  else if (event.key === catalog.modelStorageKeyPrefix + product.id) renderModelFit();
+  else if (event.key === catalog.storageKeyPrefix + product.id) renderMeasurements();
   else if (event.key.startsWith(catalog.storageKeyPrefix)) renderProducts();
 });
 
