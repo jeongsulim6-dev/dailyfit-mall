@@ -36,6 +36,7 @@
   .card .rv { font-size: 12px; color: #888; margin-top: 4px; }
 
   /* 상품 상세 */
+  .detail-layout, .detail-content { display: contents; }
   .hero { height: 420px; background: #F1EEE9; display: flex; align-items: center; justify-content: center; position: relative; }
   .counter { position: absolute; right: 12px; bottom: 12px; background: rgba(0,0,0,0.45); color: #FFF; font-size: 12px; padding: 3px 9px; border-radius: 10px; }
   .info { padding: 16px; border-bottom: 8px solid #F5F5F5; }
@@ -50,6 +51,7 @@
   .detail-img { margin: 0 16px 8px; height: 260px; background: #F7F5F2; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #BBB; font-size: 13px; }
   .detail-img:first-of-type { margin-top: 16px; }
   .size-table { margin: 24px 16px; }
+  .size-table-scroll { overflow-x: auto; }
   .size-table caption { caption-side: top; text-align: left; font-size: 15px; font-weight: 700; padding-bottom: 8px; }
   .size-guide { margin-top: 8px; font-size: 13px; line-height: 1.5; color: #666; }
   .model-fit { margin: 16px; padding: 12px; border-radius: 6px; background: #F7F5F2; }
@@ -106,6 +108,48 @@
 
   .toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); background: rgba(17,17,17,0.9); color: #FFF; font-size: 14px; padding: 11px 18px; border-radius: 22px; z-index: 30; white-space: nowrap; }
   .footer { padding: 28px 16px; font-size: 11px; color: #AAA; text-align: center; }
+
+  @media (min-width: 640px) {
+    #app, .bottom-bar { max-width: 1200px; }
+    .sheet .bottom-bar { max-width: none; }
+    .top, .chips, .grid, .cart-item, .sum { padding-inline: 24px; }
+    .banner { margin-inline: 24px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; align-items: start; }
+    .card .thumb svg { width: min(48%, 140px); height: auto; }
+  }
+
+  @media (min-width: 768px) {
+    .detail-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+      padding: 24px;
+    }
+    .detail-content { display: block; min-width: 0; }
+    .hero { height: clamp(380px, 46vw, 540px); border-radius: 8px; }
+    .hero svg { width: min(56%, 280px); height: auto; }
+    .detail-content .info { padding: 0 0 16px; }
+    .detail-content .tabs { position: static; }
+    .detail-content .size-table, .detail-content .model-fit { margin-inline: 0; }
+    .detail-content .bottom-bar { position: static; transform: none; margin-top: 16px; padding: 12px 0 0; }
+    .detail-img, .notice { margin-inline: 24px; }
+    .sheet {
+      top: 50%;
+      bottom: auto;
+      transform: translate(-50%, -50%);
+      width: calc(100% - 48px);
+      max-width: 560px;
+      padding: 12px 24px 0;
+      border-radius: 18px;
+    }
+    .sheet .bottom-bar { margin-inline: -24px; padding-inline: 24px; }
+  }
+
+  @media (min-width: 1024px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+    .detail-layout { gap: 32px; }
+  }
 </style>
 </head>
 <body>
@@ -339,19 +383,21 @@ function sizeComparison(p, selectedSize) {
 
   return `
     <div class="size-table">
-      <table>
-        <caption>사이즈별 실측 비교 (cm)</caption>
-        <thead><tr><th scope="col">사이즈</th>${measuredColumns.map(({ label }) => `<th scope="col">${label}</th>`).join("")}</tr></thead>
-        <tbody>${measuredSizes.map(({ size }) => `
-          <tr${size === selectedSize ? ' class="selected"' : ""}>
-            <th scope="row">${size}</th>
-            ${measuredColumns.map(({ index }) => {
-              const value = rows[size][index];
-              return Number.isFinite(value) ? `<td>${value}</td>` : "<td></td>";
-            }).join("")}
-          </tr>`).join("")}
-        </tbody>
-      </table>
+      <div class="size-table-scroll">
+        <table>
+          <caption>사이즈별 실측 비교 (cm)</caption>
+          <thead><tr><th scope="col">사이즈</th>${measuredColumns.map(({ label }) => `<th scope="col">${label}</th>`).join("")}</tr></thead>
+          <tbody>${measuredSizes.map(({ size }) => `
+            <tr${size === selectedSize ? ' class="selected"' : ""}>
+              <th scope="row">${size}</th>
+              ${measuredColumns.map(({ index }) => {
+                const value = rows[size][index];
+                return Number.isFinite(value) ? `<td>${value}</td>` : "<td></td>";
+              }).join("")}
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
       <p class="size-guide">같은 부위를 같은 방식으로 잰 내 신체 치수와 비교해 보세요. 단면과 둘레처럼 측정 방식이 다르거나 총장을 비교할 때는 잘 맞는 옷의 실측을 참고해 주세요. 표는 사이즈 선택을 위한 참고 정보예요.</p>
     </div>`;
 }
@@ -361,27 +407,31 @@ function DetailPage() {
   const model = p.model;
   const detailImages = Array.from({ length: 12 }, (_, i) => `<div class="detail-img">상세 이미지 ${i + 1}/12</div>`).join("");
   return `${topBar(true)}
-    <div class="hero">${productImage(p, 220)}<span class="counter">1/5</span></div>
-    <div class="info">
-      <p class="brand">${p.brand} ›</p>
-      <p class="name">${p.name}</p>
-      ${p.discount ? `<p class="origin">${won(p.price)}</p>` : ""}
-      ${priceRow(p)}
-      <p class="rv">★ ${p.rating} · 리뷰 ${p.reviews}</p>
+    <div class="detail-layout">
+      <div class="hero">${productImage(p, 220)}<span class="counter">1/5</span></div>
+      <div class="detail-content">
+        <div class="info">
+          <p class="brand">${p.brand} ›</p>
+          <p class="name">${p.name}</p>
+          ${p.discount ? `<p class="origin">${won(p.price)}</p>` : ""}
+          ${priceRow(p)}
+          <p class="rv">★ ${p.rating} · 리뷰 ${p.reviews}</p>
+        </div>
+        <div class="tabs"><span class="tab on">상품정보</span><span class="tab">리뷰 ${p.reviews}</span><span class="tab">문의</span></div>
+        <div id="detail-measurements">${sizeComparison(p)}</div>
+        ${model ? `
+          <section class="model-fit" aria-labelledby="model-fit-title">
+            <h2 id="model-fit-title">모델 착용 정보</h2>
+            <p>키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}</p>
+          </section>` : ""}
+        <div class="bottom-bar">
+          <button class="heart" aria-label="찜하기">♡</button>
+          <button class="btn" onclick="openSheet()">구매하기</button>
+        </div>
+      </div>
     </div>
-    <div class="tabs"><span class="tab on">상품정보</span><span class="tab">리뷰 ${p.reviews}</span><span class="tab">문의</span></div>
-    <div id="detail-measurements">${sizeComparison(p)}</div>
-    ${model ? `
-      <section class="model-fit" aria-labelledby="model-fit-title">
-        <h2 id="model-fit-title">모델 착용 정보</h2>
-        <p>키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}</p>
-      </section>` : ""}
     ${detailImages}
     <p class="notice">배송: 결제 후 1~3일 이내 출고 · 교환/반품: 수령 후 7일 이내 신청 가능</p>
-    <div class="bottom-bar">
-      <button class="heart" aria-label="찜하기">♡</button>
-      <button class="btn" onclick="openSheet()">구매하기</button>
-    </div>
     ${state.sheetOpen ? OptionSheet(p) : ""}`;
 }
 
