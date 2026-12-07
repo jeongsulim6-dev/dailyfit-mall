@@ -54,6 +54,7 @@
   .size-table-scroll { overflow-x: auto; }
   .size-table caption { caption-side: top; text-align: left; font-size: 15px; font-weight: 700; padding-bottom: 8px; }
   .size-guide { margin-top: 8px; font-size: 13px; line-height: 1.5; color: #666; }
+  #detail-model-fit { display: contents; }
   .model-fit { margin: 16px; padding: 12px; border-radius: 6px; background: #F7F5F2; }
   .model-fit h2 { font-size: 15px; }
   .model-fit p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: #555; }
@@ -158,6 +159,7 @@
 <script type="application/json" id="size-catalog">
 {
   "storageKeyPrefix": "dailyfit:size-review:v1:",
+  "modelStorageKeyPrefix": "dailyfit:model-review:v1:",
   "defaultColumns": ["허리", "허벅지", "밑위", "총장"],
   "products": [
     {
@@ -363,14 +365,16 @@ function approvedRows(product, stored) {
   }
 }
 
-function sizeComparison(p, selectedSize) {
-  let stored = null;
+function readReviewStorage(key) {
   try {
-    stored = localStorage.getItem(sizeCatalog.storageKeyPrefix + p.id);
+    return localStorage.getItem(key);
   } catch {
-    // 기본 실측값은 브라우저 저장소 없이도 표시한다.
+    return null;
   }
-  const rows = approvedRows(p, stored);
+}
+
+function sizeComparison(p, selectedSize) {
+  const rows = approvedRows(p, readReviewStorage(sizeCatalog.storageKeyPrefix + p.id));
   if (!rows) return "";
   const cols = p.measure?.cols ?? sizeCatalog.defaultColumns;
   const measuredSizes = p.sizes.filter(({ size }) => rows[size]?.some(Number.isFinite));
@@ -402,9 +406,32 @@ function sizeComparison(p, selectedSize) {
     </div>`;
 }
 
+function approvedModel(product, stored) {
+  try {
+    const model = JSON.parse(stored)?.approvedModel;
+    if (model && Number.isFinite(model.height) && model.height > 0 &&
+        Number.isFinite(model.weight) && model.weight > 0 &&
+        product.sizes.some(({ size }) => size === model.size)) {
+      return model;
+    }
+  } catch {
+    // 저장된 모델 정보가 손상되어도 기본 상품 정보를 표시한다.
+  }
+  return product.model;
+}
+
+function modelFit(product) {
+  const model = approvedModel(product, readReviewStorage(sizeCatalog.modelStorageKeyPrefix + product.id));
+  if (!model) return "";
+  return `
+    <section class="model-fit" aria-labelledby="model-fit-title">
+      <h2 id="model-fit-title">모델 착용 정보</h2>
+      <p>키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}</p>
+    </section>`;
+}
+
 function DetailPage() {
   const p = findProduct(state.productId);
-  const model = p.model;
   const detailImages = Array.from({ length: 12 }, (_, i) => `<div class="detail-img">상세 이미지 ${i + 1}/12</div>`).join("");
   return `${topBar(true)}
     <div class="detail-layout">
@@ -419,11 +446,7 @@ function DetailPage() {
         </div>
         <div class="tabs"><span class="tab on">상품정보</span><span class="tab">리뷰 ${p.reviews}</span><span class="tab">문의</span></div>
         <div id="detail-measurements">${sizeComparison(p)}</div>
-        ${model ? `
-          <section class="model-fit" aria-labelledby="model-fit-title">
-            <h2 id="model-fit-title">모델 착용 정보</h2>
-            <p>키 ${model.height} cm · 몸무게 ${model.weight} kg · 착용 사이즈 ${model.size}</p>
-          </section>` : ""}
+        <div id="detail-model-fit">${modelFit(p)}</div>
         <div class="bottom-bar">
           <button class="heart" aria-label="찜하기">♡</button>
           <button class="btn" onclick="openSheet()">구매하기</button>
@@ -526,6 +549,10 @@ function refreshMeasurements(product) {
   if (sheet) sheet.innerHTML = sizeComparison(product, state.selectedSize);
 }
 
+function refreshModelFit(product) {
+  document.getElementById("detail-model-fit").innerHTML = modelFit(product);
+}
+
 window.addEventListener("storage", (event) => {
   if (state.page !== "detail" || event.storageArea !== localStorage) return;
   const product = findProduct(state.productId);
@@ -535,9 +562,19 @@ window.addEventListener("storage", (event) => {
   )) {
     refreshMeasurements(product);
   }
+  if (event.key === null || (
+    event.key === sizeCatalog.modelStorageKeyPrefix + product.id &&
+    JSON.stringify(approvedModel(product, event.oldValue)) !== JSON.stringify(approvedModel(product, event.newValue))
+  )) {
+    refreshModelFit(product);
+  }
 });
 window.addEventListener("pageshow", (event) => {
-  if (event.persisted && state.page === "detail") refreshMeasurements(findProduct(state.productId));
+  if (event.persisted && state.page === "detail") {
+    const product = findProduct(state.productId);
+    refreshMeasurements(product);
+    refreshModelFit(product);
+  }
 });
 render();
 </script>
